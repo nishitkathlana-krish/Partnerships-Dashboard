@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Partnerships Dashboard – Q1 FY 2025–26 | Krish Technolabs</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07090f; --card: #141b2d; --card2: #192236;
+    --border: rgba(255,255,255,0.07);
+    --accent: #00d4b4; --accent2: #ff6b35; --accent3: #7c5cfc;
+    --gold: #f5c842; --text: #e8eaf0; --muted: #8892a4;
+    --won: #00d4b4; --inprog: #7c5cfc; --dropped: #ff6b35; --lost: #ff4069;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; min-height: 100vh; }
+  body::before { content:''; position:fixed; top:-200px; left:-200px; width:600px; height:600px; background:radial-gradient(circle,rgba(0,212,180,0.05) 0%,transparent 70%); pointer-events:none; z-index:0; }
+
+  /* ── MODAL OVERLAY ── */
+  .modal-overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(6px);
+    display:flex; align-items:center; justify-content:center; z-index:1000;
+    opacity:0; pointer-events:none; transition:opacity 0.2s;
+  }
+  .modal-overlay.show { opacity:1; pointer-events:all; }
+  .modal {
+    background:var(--card); border:1px solid rgba(255,255,255,0.1); border-radius:20px;
+    padding:36px 32px; text-align:center; max-width:340px; width:90%;
+    transform:translateY(10px); transition:transform 0.2s;
+  }
+  .modal-overlay.show .modal { transform:translateY(0); }
+  .modal-icon { font-size:32px; margin-bottom:14px; }
+  .modal-title { font-family:'Syne',sans-serif; font-size:20px; font-weight:800; color:var(--text); margin-bottom:8px; }
+  .modal-sub { color:var(--muted); font-size:13px; margin-bottom:24px; line-height:1.5; }
+  .modal-input {
+    width:100%; background:rgba(255,255,255,0.05); border:1.5px solid rgba(0,212,180,0.3);
+    border-radius:10px; padding:11px 14px; color:var(--text); font-family:inherit;
+    font-size:16px; letter-spacing:0.2em; text-align:center; outline:none; margin-bottom:10px;
+    transition:border-color 0.2s;
+  }
+  .modal-input:focus { border-color:var(--accent); }
+  .modal-input.error { border-color:var(--lost); animation:shake 0.3s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+  .modal-error { color:var(--lost); font-size:12px; margin-bottom:12px; min-height:16px; }
+  .modal-btn {
+    width:100%; background:var(--accent); border:none; border-radius:10px; padding:12px;
+    color:#07090f; font-family:'Syne',sans-serif; font-weight:800; font-size:14px;
+    cursor:pointer; letter-spacing:0.04em; transition:opacity 0.15s;
+  }
+  .modal-btn:hover { opacity:0.88; }
+  .modal-btn.secondary { background:rgba(255,255,255,0.06); color:var(--muted); margin-top:8px; }
+  .modal-hint { color:var(--muted); font-size:11px; margin-top:14px; }
+
+  /* ── TOAST ── */
+  .toast {
+    position:fixed; top:18px; left:50%; transform:translateX(-50%);
+    background:var(--accent); color:#07090f; font-weight:700; font-size:12px;
+    padding:8px 20px; border-radius:30px; z-index:2000;
+    opacity:0; pointer-events:none; transition:opacity 0.25s;
+    box-shadow:0 4px 20px rgba(0,212,180,0.3); letter-spacing:0.03em;
+  }
+  .toast.show { opacity:1; }
+
+  /* ── TOP NAV BAR ── */
+  .topbar {
+    position:sticky; top:0; z-index:500;
+    background:rgba(7,9,15,0.92); backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 28px;
+  }
+  .topbar-left { display:flex; align-items:center; gap:10px; }
+  .topbar-brand { font-family:'Syne',sans-serif; font-size:13px; font-weight:700; color:var(--text); }
+  .topbar-quarter { font-size:11px; background:rgba(0,212,180,0.1); color:var(--accent); border:1px solid rgba(0,212,180,0.2); border-radius:20px; padding:3px 10px; font-weight:500; }
+  .topbar-right { display:flex; align-items:center; gap:10px; }
+
+  /* LAST UPDATED CHIP */
+  .last-updated {
+    display:flex; align-items:center; gap:7px;
+    background:var(--card2); border:1px solid var(--border);
+    border-radius:20px; padding:5px 12px; font-size:11px; color:var(--muted);
+  }
+  .last-updated strong { color:var(--text); font-weight:500; }
+  .last-updated .dot { width:6px; height:6px; background:var(--accent); border-radius:50%; animation:pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.4;transform:scale(0.7)} }
+
+  /* EDIT / SAVE BUTTONS */
+  .btn-edit {
+    display:flex; align-items:center; gap:7px;
+    background:rgba(0,212,180,0.1); border:1px solid rgba(0,212,180,0.3);
+    color:var(--accent); border-radius:20px; padding:6px 14px;
+    font-family:'DM Sans',sans-serif; font-size:12px; font-weight:600;
+    cursor:pointer; transition:background 0.15s, border-color 0.15s;
+  }
+  .btn-edit:hover { background:rgba(0,212,180,0.18); border-color:rgba(0,212,180,0.5); }
+  .btn-save {
+    display:flex; align-items:center; gap:7px;
+    background:var(--accent); border:none; color:#07090f;
+    border-radius:20px; padding:6px 16px;
+    font-family:'Syne',sans-serif; font-size:12px; font-weight:800;
+    cursor:pointer; transition:opacity 0.15s;
+    box-shadow:0 3px 14px rgba(0,212,180,0.25);
+  }
+  .btn-save:hover { opacity:0.88; }
+  .edit-mode-badge {
+    display:flex; align-items:center; gap:6px;
+    background:rgba(245,200,66,0.1); border:1px solid rgba(245,200,66,0.25);
+    border-radius:20px; padding:5px 12px; font-size:11px; color:var(--gold); font-weight:500;
+  }
+
+  /* ── READ-ONLY OVERLAY hint ── */
+  .readonly-banner {
+    display:none;
+    background:rgba(124,92,252,0.07); border:1px solid rgba(124,92,252,0.2);
+    border-radius:10px; padding:9px 16px; font-size:12px; color:var(--accent3);
+    margin-bottom:18px; align-items:center; gap:8px;
+  }
+  body:not(.edit-mode) .readonly-banner { display:flex; }
+
+  /* ── EDITABLE ELEMENTS (only active in edit mode) ── */
+  body.edit-mode [contenteditable="true"] {
+    outline:none; cursor:text; border-radius:4px;
+    transition:background 0.15s, box-shadow 0.15s;
+  }
+  body.edit-mode [contenteditable="true"]:hover {
+    background:rgba(0,212,180,0.08);
+    box-shadow:0 0 0 2px rgba(0,212,180,0.2);
+  }
+  body.edit-mode [contenteditable="true"]:focus {
+    background:rgba(0,212,180,0.12);
+    box-shadow:0 0 0 2px rgba(0,212,180,0.45);
+  }
+  body:not(.edit-mode) [contenteditable="true"] { cursor:default; pointer-events:none; }
+
+  /* status select */
+  .status-pill { display:inline-flex; align-items:center; gap:5px; border-radius:20px; padding:3px 9px 3px 7px; font-size:10.5px; font-weight:500; white-space:nowrap; }
+  .status-pill.won   { background:rgba(0,212,180,0.12);  color:var(--won); }
+  .status-pill.inprog{ background:rgba(124,92,252,0.12); color:var(--inprog); }
+  .status-pill.dropped{background:rgba(255,107,53,0.12); color:var(--dropped); }
+  .status-pill.lost  { background:rgba(255,64,105,0.12); color:var(--lost); }
+  .status-pill.pending{background:rgba(245,200,66,0.12); color:var(--gold); }
+  .status-select {
+    background:transparent; border:none; font-family:'DM Sans',sans-serif;
+    font-size:10.5px; font-weight:500; outline:none; appearance:none; padding:0;
+  }
+  body:not(.edit-mode) .status-select { pointer-events:none; }
+  .status-select.won   { color:var(--won); }
+  .status-select.inprog{ color:var(--inprog); }
+  .status-select.dropped{color:var(--dropped); }
+  .status-select.lost  { color:var(--lost); }
+  .status-select.pending{color:var(--gold); }
+  .status-select option { background:#141b2d; color:var(--text); }
+
+  /* add/delete row controls — only visible in edit mode */
+  .row-actions { display:flex; gap:6px; align-items:center; opacity:0; transition:opacity 0.15s; }
+  body.edit-mode tr:hover .row-actions { opacity:1; }
+  body:not(.edit-mode) .row-actions { display:none; }
+  .btn-del { width:20px; height:20px; border-radius:6px; border:none; background:rgba(255,64,105,0.12); color:#ff4069; cursor:pointer; font-size:11px; display:flex; align-items:center; justify-content:center; transition:background 0.15s; }
+  .btn-del:hover { background:rgba(255,64,105,0.25); }
+  .add-row-btn {
+    width:100%; padding:9px; border:1px dashed rgba(0,212,180,0.25); background:transparent;
+    color:var(--accent); border-radius:10px; cursor:pointer; font-family:'DM Sans',sans-serif;
+    font-size:12px; font-weight:500; margin-top:10px;
+    transition:background 0.15s, border-color 0.15s;
+    display:flex; align-items:center; justify-content:center; gap:6px;
+  }
+  .add-row-btn:hover { background:rgba(0,212,180,0.06); border-color:rgba(0,212,180,0.5); }
+  body:not(.edit-mode) .add-row-btn { display:none; }
+  .ref-del-btn { width:20px; height:20px; border-radius:6px; border:none; background:rgba(255,64,105,0.12); color:#ff4069; cursor:pointer; font-size:11px; display:flex; align-items:center; justify-content:center; opacity:0; transition:opacity 0.15s; flex-shrink:0; }
+  body.edit-mode .ref-row:hover .ref-del-btn { opacity:1; }
+  body:not(.edit-mode) .ref-del-btn { display:none; }
+  .btn-comm-del { position:absolute; right:-4px; top:50%; transform:translateY(-50%); opacity:0; transition:opacity 0.15s; width:20px; height:20px; border-radius:6px; border:none; background:rgba(255,64,105,0.12); color:#ff4069; cursor:pointer; font-size:11px; display:flex; align-items:center; justify-content:center; }
+  body.edit-mode .comm-row:hover .btn-comm-del { opacity:1; }
+  body:not(.edit-mode) .btn-comm-del { display:none; }
+
+  /* ── LAYOUT ── */
+  .dashboard { max-width:1400px; margin:0 auto; padding:28px 28px 60px; position:relative; z-index:1; }
+  header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:36px; padding-bottom:24px; border-bottom:1px solid var(--border); }
+  .brand-badge { display:inline-flex; align-items:center; gap:8px; background:rgba(0,212,180,0.1); border:1px solid rgba(0,212,180,0.25); border-radius:30px; padding:5px 14px 5px 10px; margin-bottom:12px; }
+  .brand-dot { width:8px; height:8px; background:var(--accent); border-radius:50%; animation:pulse 2s infinite; }
+  .brand-badge span { font-size:11px; color:var(--accent); font-weight:500; letter-spacing:0.08em; text-transform:uppercase; }
+  h1 { font-family:'Syne',sans-serif; font-size:34px; font-weight:800; letter-spacing:-0.02em; line-height:1.1; background:linear-gradient(135deg,#fff 30%,var(--accent) 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+  .header-subtitle { color:var(--muted); font-size:13px; margin-top:6px; }
+  .quarter-badge { background:linear-gradient(135deg,var(--accent3),var(--accent)); border-radius:10px; padding:10px 18px; font-family:'Syne',sans-serif; font-size:13px; font-weight:700; letter-spacing:0.05em; }
+  .header-name { color:var(--muted); font-size:12px; margin-top:8px; }
+
+  .section-title { font-family:'Syne',sans-serif; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.12em; color:var(--muted); margin-bottom:14px; display:flex; align-items:center; gap:10px; }
+  .section-title::after { content:''; flex:1; height:1px; background:var(--border); }
+  .row-2  { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:18px; }
+  .row-3  { display:grid; grid-template-columns:1fr 1fr 1fr; gap:18px; margin-bottom:18px; }
+  .row-wide { display:grid; grid-template-columns:2fr 1fr; gap:18px; margin-bottom:18px; }
+  .row-wide2{ display:grid; grid-template-columns:1fr 2fr; gap:18px; margin-bottom:18px; }
+  .mb18 { margin-bottom:18px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:22px 20px; }
+  .card-title { font-family:'Syne',sans-serif; font-size:14px; font-weight:700; color:var(--text); margin-bottom:18px; display:flex; align-items:center; justify-content:space-between; }
+  .badge { font-size:10px; font-family:'DM Sans',sans-serif; font-weight:500; padding:3px 9px; border-radius:20px; background:rgba(0,212,180,0.12); color:var(--accent); letter-spacing:0.04em; }
+  .badge.orange{background:rgba(255,107,53,0.12);color:var(--accent2)}.badge.purple{background:rgba(124,92,252,0.12);color:var(--accent3)}.badge.gold{background:rgba(245,200,66,0.12);color:var(--gold)}
+
+  /* KPI */
+  .kpi-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; margin-bottom:28px; }
+  .kpi-card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:20px 18px; position:relative; overflow:hidden; transition:transform 0.2s,border-color 0.2s; animation:fadeUp 0.5s ease both; }
+  .kpi-card:hover { transform:translateY(-2px); border-color:rgba(255,255,255,0.13); }
+  .kpi-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; border-radius:2px 2px 0 0; }
+  .kpi-card.c1::before{background:var(--accent)}.kpi-card.c2::before{background:var(--gold)}.kpi-card.c3::before{background:var(--accent2)}.kpi-card.c4::before{background:var(--accent3)}.kpi-card.c5::before{background:#ff4069}
+  .kpi-icon { font-size:20px; margin-bottom:10px; display:block; }
+  .kpi-label { font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); font-weight:500; margin-bottom:6px; }
+  .kpi-value { font-family:'Syne',sans-serif; font-size:30px; font-weight:800; line-height:1; }
+  .kpi-card.c1 .kpi-value{color:var(--accent)}.kpi-card.c2 .kpi-value{color:var(--gold)}.kpi-card.c3 .kpi-value{color:var(--accent2)}.kpi-card.c4 .kpi-value{color:var(--accent3)}.kpi-card.c5 .kpi-value{color:#ff4069}
+  .kpi-sub { font-size:11px; color:var(--muted); margin-top:5px; }
+
+  /* PIPELINE TABLE */
+  .pipeline-table { width:100%; border-collapse:collapse; }
+  .pipeline-table th { font-size:10px; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); font-weight:500; padding:8px 10px; text-align:left; border-bottom:1px solid var(--border); }
+  .pipeline-table td { padding:10px 10px; font-size:12.5px; border-bottom:1px solid rgba(255,255,255,0.035); vertical-align:middle; }
+  .pipeline-table tr:last-child td { border-bottom:none; }
+  .pipeline-table tr:hover td { background:rgba(255,255,255,0.02); }
+  .val-chip { font-family:'Syne',sans-serif; font-size:12px; font-weight:700; color:var(--text); }
+  .val-chip.won { color:var(--accent); }
+  .partner-tag { display:inline-block; font-size:10.5px; font-weight:600; padding:2px 8px; border-radius:6px; background:rgba(255,255,255,0.06); color:var(--muted); }
+
+  /* COMMISSIONS */
+  .comm-row { display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--border); position:relative; }
+  .comm-row:last-of-type { border-bottom:none; }
+  .comm-left { display:flex; align-items:center; gap:12px; }
+  .comm-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+  .comm-name { font-size:13px; font-weight:500; }
+  .comm-type { font-size:11px; color:var(--muted); margin-top:1px; }
+  .comm-amount { font-family:'Syne',sans-serif; font-size:16px; font-weight:800; text-align:right; }
+  .comm-status { font-size:11px; color:var(--muted); text-align:right; margin-top:2px; }
+  .comm-status.received{color:var(--accent)}.comm-status.pending-c{color:var(--gold)}
+  .comm-right { text-align:right; display:flex; flex-direction:column; align-items:flex-end; gap:2px; }
+
+  /* REFERRALS */
+  .ref-row { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); }
+  .ref-row:last-of-type { border-bottom:none; }
+  .ref-num { width:26px; height:26px; border-radius:8px; background:rgba(255,255,255,0.06); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:var(--muted); flex-shrink:0; }
+  .ref-info { flex:1; min-width:0; }
+  .ref-customer { font-size:13px; font-weight:500; }
+  .ref-detail { font-size:11px; color:var(--muted); margin-top:2px; }
+  .ref-right { text-align:right; flex-shrink:0; display:flex; align-items:center; gap:6px; }
+
+  /* PARTNER GRID */
+  .ps-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+  .ps-item { background:var(--card2); border-radius:12px; padding:12px 14px; display:flex; align-items:center; gap:12px; }
+  .ps-logo { width:36px; height:36px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; font-family:'Syne',sans-serif; flex-shrink:0; text-transform:uppercase; }
+  .ps-info { flex:1; min-width:0; }
+  .ps-name { font-size:12.5px; font-weight:600; }
+  .ps-region { font-size:10px; color:var(--muted); margin-top:1px; }
+  .ps-focus { font-size:10px; font-weight:600; padding:2px 8px; border-radius:20px; white-space:nowrap; flex-shrink:0; }
+  .ps-focus.active{background:rgba(0,212,180,0.12);color:var(--accent)}.ps-focus.hold{background:rgba(255,107,53,0.1);color:var(--accent2)}.ps-focus.progress{background:rgba(245,200,66,0.1);color:var(--gold)}
+
+  /* PROGRESS BARS */
+  .prog-row { margin-bottom:14px; }
+  .prog-label { display:flex; justify-content:space-between; font-size:12px; margin-bottom:5px; }
+  .prog-bar { height:5px; background:rgba(255,255,255,0.07); border-radius:4px; overflow:hidden; }
+  .prog-fill { height:100%; border-radius:4px; }
+
+  /* LEGEND */
+  .chart-legend { display:flex; flex-direction:column; gap:8px; margin-top:14px; }
+  .legend-item { display:flex; align-items:center; justify-content:space-between; font-size:12px; }
+  .legend-left { display:flex; align-items:center; gap:8px; }
+  .legend-dot { width:10px; height:10px; border-radius:3px; flex-shrink:0; }
+  .legend-label { color:var(--muted); }
+  .legend-val { font-weight:600; font-family:'Syne',sans-serif; font-size:13px; }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)} }
+  footer { text-align:center; padding-top:36px; color:var(--muted); font-size:11px; border-top:1px solid var(--border); margin-top:10px; }
+</style>
+</head>
+<body>
+
+<!-- ── TOAST ── -->
+<div class="toast" id="toast"></div>
+
+<!-- ── PIN MODAL ── -->
+<div class="modal-overlay" id="pinModal">
+  <div class="modal">
+    <div class="modal-icon">🔐</div>
+    <div class="modal-title">Editor Access</div>
+    <div class="modal-sub">Enter your PIN to unlock editing.<br>Colleagues view a read-only version.</div>
+    <input class="modal-input" id="pinInput" type="password" maxlength="6" placeholder="• • • • • •" autocomplete="off" />
+    <div class="modal-error" id="pinError"></div>
+    <button class="modal-btn" onclick="checkPin()">Unlock Editing</button>
+    <button class="modal-btn secondary" onclick="closeModal()">Cancel</button>
+    <div class="modal-hint">Default PIN: <strong>1234</strong> — change it in the HTML before uploading</div>
+  </div>
+</div>
+
+<!-- ── STICKY TOP BAR ── -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div style="font-size:18px;">🤝</div>
+    <div class="topbar-brand">Krish Technolabs · Partnerships</div>
+    <div class="topbar-quarter">Q1 FY 2025–26</div>
+  </div>
+  <div class="topbar-right">
+    <!-- Last Updated -->
+    <div class="last-updated">
+      <div class="dot"></div>
+      Last updated: <strong id="lastUpdatedDisplay">—</strong>
+    </div>
+    <!-- Edit Mode Toggle -->
+    <div id="editBtnWrap">
+      <button class="btn-edit" onclick="openPinModal()">✏️ Edit Dashboard</button>
+    </div>
+    <div id="saveBtnWrap" style="display:none; align-items:center; gap:8px;">
+      <div class="edit-mode-badge">✏️ Edit Mode</div>
+      <button class="btn-save" onclick="saveAndCommit()">💾 Save & Update</button>
+      <button class="btn-edit" style="border-color:rgba(255,64,105,0.3);color:#ff4069;background:rgba(255,64,105,0.08);" onclick="exitEditMode()">✕ Exit</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── DASHBOARD ── -->
+<div class="dashboard">
+
+  <!-- READ-ONLY BANNER -->
+  <div class="readonly-banner">
+    👁 You're viewing a read-only snapshot — last updated <strong id="roLastUpdated">—</strong>. Only Nishit can make edits.
+  </div>
+
+  <!-- HEADER -->
+  <header>
+    <div>
+      <div class="brand-badge"><div class="brand-dot"></div><span>Krish Technolabs — Partnerships</span></div>
+      <h1>Partnership Dashboard</h1>
+      <p class="header-subtitle" contenteditable="true">Q1 FY 2025–26 &nbsp;·&nbsp; Oct 2025 – Jan 2026 &nbsp;·&nbsp; All figures in USD</p>
+    </div>
+    <div style="text-align:right;">
+      <div class="quarter-badge" contenteditable="true">Q1 · FY 2025–26</div>
+      <div class="header-name">Partner Lead: <strong contenteditable="true">Nishit Kathlana</strong></div>
+    </div>
+  </header>
+
+  <!-- KPI CARDS -->
+  <div class="section-title">Key Performance Indicators</div>
+  <div class="kpi-grid">
+    <div class="kpi-card c1" style="animation-delay:0.05s">
+      <span class="kpi-icon">🤝</span>
+      <div class="kpi-label">Active Partnerships</div>
+      <div class="kpi-value" contenteditable="true">14</div>
+      <div class="kpi-sub" contenteditable="true">6 Confirmed · 3 In Progress</div>
+    </div>
+    <div class="kpi-card c2" style="animation-delay:0.1s">
+      <span class="kpi-icon">💰</span>
+      <div class="kpi-label">Revenue Closed</div>
+      <div class="kpi-value" contenteditable="true">$93K</div>
+      <div class="kpi-sub" contenteditable="true">2 deals won via partners</div>
+    </div>
+    <div class="kpi-card c3" style="animation-delay:0.15s">
+      <span class="kpi-icon">📥</span>
+      <div class="kpi-label">Leads Received</div>
+      <div class="kpi-value" contenteditable="true">9</div>
+      <div class="kpi-sub" contenteditable="true">From partner network</div>
+    </div>
+    <div class="kpi-card c4" style="animation-delay:0.2s">
+      <span class="kpi-icon">📤</span>
+      <div class="kpi-label">Leads Referred Out</div>
+      <div class="kpi-value" contenteditable="true">6</div>
+      <div class="kpi-sub" contenteditable="true">To partners · 1 Closed</div>
+    </div>
+    <div class="kpi-card c5" style="animation-delay:0.25s">
+      <span class="kpi-icon">🎯</span>
+      <div class="kpi-label">Cloud Commissions</div>
+      <div class="kpi-value" contenteditable="true">$10.6K</div>
+      <div class="kpi-sub" contenteditable="true">Received (GCP + AWS)</div>
+    </div>
+  </div>
+
+  <!-- PIPELINE CHARTS -->
+  <div class="section-title">Partner Pipeline — Leads Received</div>
+  <div class="row-wide mb18">
+    <div class="card">
+      <div class="card-title">Deal Pipeline by Status <span class="badge">9 Total Leads</span></div>
+      <canvas id="pipelineChart" height="200"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">Revenue by Partner <span class="badge gold">$110K+ Pipeline</span></div>
+      <canvas id="revenueByPartnerChart" height="200"></canvas>
+    </div>
+  </div>
+
+  <!-- PIPELINE TABLE -->
+  <div class="card mb18">
+    <div class="card-title">Full Pipeline Detail <span class="badge">Inbound Leads from Partners</span></div>
+    <table class="pipeline-table">
+      <thead><tr>
+        <th>Partner</th><th>Lead / Opportunity</th><th>Model</th><th>Sales Rep</th><th>Deal Value</th><th>Status</th><th>Closed</th><th></th>
+      </tr></thead>
+      <tbody id="pipelineTbody">
+        <tr>
+          <td><span class="partner-tag" contenteditable="true">NTT Global</span></td>
+          <td style="max-width:280px;font-size:12px;" contenteditable="true">AEM, Target & Marketo – Astella Pharmacy</td>
+          <td style="font-size:11px;color:var(--muted);" contenteditable="true">Whitelabel</td>
+          <td style="font-size:12px;" contenteditable="true">Nishit</td>
+          <td><span class="val-chip" contenteditable="true">$17,000</span></td>
+          <td><span class="status-pill inprog">● <select class="status-select inprog" onchange="updateStatus(this)"><option value="won">Won</option><option value="inprog" selected>In Progress</option><option value="dropped">Dropped</option><option value="lost">Lost</option><option value="pending">Not Initiated</option></select></span></td>
+          <td style="color:var(--muted);font-size:11px;" contenteditable="true">—</td>
+          <td><div class="row-actions"><button class="btn-del" onclick="delRow(this)">✕</button></div></td>
+        </tr>
+        <tr>
+          <td><span class="partner-tag" contenteditable="true">NTT Global</span></td>
+          <td style="max-width:280px;font-size:12px;" contenteditable="true">AEM Migration – AstraZeneca</td>
+          <td style="font-size:11px;color:var(--muted);" contenteditable="true">Whitelabel</td>
+          <td style="font-size:12px;" contenteditable="true">Nishit</td>
+          <td><span class="val-chip won" contenteditable="true">$25,000</span></td>
+          <td><span class="status-pill won">● <select class="status-select won" onchange="updateStatus(this)"><option value="won" selected>Won</option><option value="inprog">In Progress</option><option value="dropped">Dropped</option><option value="lost">Lost</option><option value="pending">Not Initiated</option></select></span></td>
+          <td style="color:var(--accent);font-size:11px;" contenteditable="true">Feb 6, 2026</td>
+          <td><div class="row-actions"><button class="btn-del" onclick="delRow(this)">✕</button></div></td>
+        </tr>
+        <tr>
+          <td><span class="partner-tag" contenteditable="true">Bombay DC</span></td>
+          <td style="max-width:280px;font-size:12px;" contenteditable="true">Trafalgar – Adobe Commerce Replatform</td>
+          <td style="font-size:11px;color:var(--muted);" contenteditable="true">Whitelabel</td>
+          <td style="font-size:12px;" contenteditable="true">Sumesh</td>
+          <td><span class="val-chip" style="color:var(--muted);" contenteditable="true">—</span></td>
+          <td><span class="status-pill dropped">● <select class="status-select dropped" onchange="updateStatus(this)"><option value="won">Won</option><option value="inprog">In Progress</option><option value="dropped" selected>Dropped</option><option value="lost">Lost</option><option value="pending">Not Initiated</option></select></span></td>
+          <td style="color:var(--muted);font-size:11px;" contenteditable="true">—</td>
+          <td><div class="row-actions"><button class="btn-del" onclick="delRow(this)">✕</button></div></td>
+        </tr>
+        <tr>
+          <td><span class="partner-tag" contenteditable="true">Bombay DC</span></td>
+          <td style="max-width:280px;font-size:12px;" contenteditable="true">VIP Bags – Shopify Plus</td>
+          <td style="font-size:11px;color:var(--muted);" contenteditable="true">Whitelabel</td>
+          <td style="font-size:12px;" contenteditable="true">Sumesh</td>
+          <td><span class="val-chip" contenteditable="true">$40,206</span></td>
+          <td><span class="status-pill dropped">● <select class="status-select dropped" onchange="updateStatus(this)"><option value="won">Won</option><option value="inprog">In Progress</option><option value="dropped" selected>Dropped</option><option value="lost">Lost</option><option value="pending">Not Initiated</option></select></span></td>
+          <td style="color:var(--muted);font-size:11px;" contenteditable="true">—</td>
+          <td><div class="row-actions"><button class="btn-del" onclick="delRow(this)">✕</button></div></td>
+        </tr>
+        <tr>
+          <td><span class="partner-tag" contenteditable="true">Shopify Plus</span></td>
+          <td style="max-width:280px;font-size:12px;" contenteditable="true">Metro Brands – 2 brand migration</td>
+          <td style="font-size:11px;color:var(--muted);" contenteditable="true">Co-sell</td>
+          <td style="font-size:12px;" contenteditable="true">Sumesh</td>
+          <td><span class="val-chip" style="color:var(--muted);" contenteditable="true">—</span></td>
+          <td><span class="status-pill lost">● <select class="status-select lost" onchange="updateStatus(this)"><option value="won">Won</option><option value="inprog">In Progress</option><option value="dropped">Dropped</option><option value="lost" selected>Lost</option><option value="pending">Not Initiated</option></select></span></td>
+          <td style="color:var(--muted);font-size:11px;" contenteditable="true">—</td>
+          <td><div class="row-actions"><button class="btn-del" onclick="delRow(this)">✕</button></div></td>
+        </tr>
+        <tr>
+          <td><span class="partner-tag" contenteditable="true">Bombay DC</span></td>
+          <td style="max-width:280px;font-size:12px;" contenteditable="true">House of Things</td>
+          <td style="font-size:11px;color:var(--muted);" contenteditable="true">Whitelabel</td>
+          <td style="font-size:12px;" contenteditable="true">Sumesh</td>
+          <td><span class="val-chip" contenteditable="true">$27,200</span></td>
+          <td><span class="status-pill dropped">● <select class="status-select dropped" onchange="updateStatus(this)"><option value="won">Won</option><option value="inprog">In Progress</option><option value="dropped" selected>Dropped</option><option value="lost">Lost</option><option value="pending">Not Initiated</option></select></span></td>
+          <td style="color:var(--muted);font-size:11px;" contenteditable="true">—</td>
+          <td><div class="row-actions"><button class="btn-del" onclick="delRow(this)">✕</button></div></td>
+        </tr>
+        <tr>
+          <td><span class="partner-tag" contenteditable="true">Adobe</span></td>
+          <td style="max-width:280px;font-size:12px;" contenteditable="true">HP India</td>
+          <td style="font-size:11px;color:var(--muted);" contenteditable="true">Co-sell</td>
+          <td style="font-size:12px;" contenteditable="true">Sumesh</td>
+          <td><span class="val-chip won" contenteditable="true">$68,000</span></td>
+          <td><span class="status-pill won">● <select class="status-select won" onchange="updateStatus(this)"><option value="won" selected>Won</option><option value="inprog">In Progress</option><option value="dropped">Dropped</option><option value="lost">Lost</option><option value="pending">Not Initiated</option></select></span></td>
+          <td style="color:var(--accent);font-size:11px;" contenteditable="true">Mar 5, 2026</td>
+          <td><div class="row-actions"><button class="btn-del" onclick="delRow(this)">✕</button></div></td>
+        </tr>
+        <tr>
+          <td><span class="partner-tag" contenteditable="true">Shopify Plus</span></td>
+          <td style="max-width:280px;font-size:12px;" contenteditable="true">Amul India</td>
+          <td style="font-size:11px;color:var(--muted);" contenteditable="true">Co-sell</td>
+          <td style="font-size:12px;" contenteditable="true">Sumesh</td>
+          <td><span class="val-chip" style="color:var(--muted);" contenteditable="true">TBD</span></td>
+          <td><span class="status-pill pending">● <select class="status-select pending" onchange="updateStatus(this)"><option value="won">Won</option><option value="inprog">In Progress</option><option value="dropped">Dropped</option><option value="lost">Lost</option><option value="pending" selected>Not Initiated</option></select></span></td>
+          <td style="color:var(--muted);font-size:11px;" contenteditable="true">—</td>
+          <td><div class="row-actions"><button class="btn-del" onclick="delRow(this)">✕</button></div></td>
+        </tr>
+        <tr>
+          <td><span class="partner-tag" contenteditable="true">Adobe</span></td>
+          <td style="max-width:280px;font-size:12px;" contenteditable="true">Spiral Binding</td>
+          <td style="font-size:11px;color:var(--muted);" contenteditable="true">Co-sell</td>
+          <td style="font-size:12px;" contenteditable="true">Jeff</td>
+          <td><span class="val-chip" style="color:var(--muted);" contenteditable="true">TBD</span></td>
+          <td><span class="status-pill inprog">● <select class="status-select inprog" onchange="updateStatus(this)"><option value="won">Won</option><option value="inprog" selected>In Progress</option><option value="dropped">Dropped</option><option value="lost">Lost</option><option value="pending">Not Initiated</option></select></span></td>
+          <td style="color:var(--muted);font-size:11px;" contenteditable="true">—</td>
+          <td><div class="row-actions"><button class="btn-del" onclick="delRow(this)">✕</button></div></td>
+        </tr>
+      </tbody>
+    </table>
+    <button class="add-row-btn" onclick="addPipelineRow()">＋ Add New Lead</button>
+  </div>
+
+  <!-- REFERRALS + COMMISSIONS -->
+  <div class="section-title">Outbound Referrals & Commissions</div>
+  <div class="row-2 mb18">
+    <div class="card">
+      <div class="card-title">Leads Referred to Partners <span class="badge orange">6 Leads</span></div>
+      <div id="refList">
+        <div class="ref-row"><div class="ref-num">1</div><div class="ref-info"><div class="ref-customer" contenteditable="true">Carrot Top / Freedom &amp; Glory</div><div class="ref-detail" contenteditable="true">Shopify Plus · Nishit</div></div><div class="ref-right"><span class="status-pill won">● <select class="status-select won" onchange="updateStatus(this)"><option value="won" selected>Closed</option><option value="inprog">In Progress</option><option value="dropped">Dropped</option><option value="lost">Lost</option><option value="pending">Pending</option></select></span><button class="ref-del-btn" onclick="delRefRow(this)">✕</button></div></div>
+        <div class="ref-row"><div class="ref-num">2</div><div class="ref-info"><div class="ref-customer" contenteditable="true">Saudi German Hospital</div><div class="ref-detail" contenteditable="true">Adobe Commerce · Sumesh</div></div><div class="ref-right"><span class="status-pill inprog">● <select class="status-select inprog" onchange="updateStatus(this)"><option value="won">Closed</option><option value="inprog" selected>In Progress</option><option value="dropped">Dropped</option><option value="lost">Lost</option><option value="pending">Pending</option></select></span><button class="ref-del-btn" onclick="delRefRow(this)">✕</button></div></div>
+        <div class="ref-row"><div class="ref-num">3</div><div class="ref-info"><div class="ref-customer" contenteditable="true">Better Life</div><div class="ref-detail" contenteditable="true">Adobe Commerce · Sumesh</div></div><div class="ref-right"><span class="status-pill inprog">● <select class="status-select inprog" onchange="updateStatus(this)"><option value="won">Closed</option><option value="inprog" selected>In Progress</option><option value="dropped">Dropped</option><option value="lost">Lost</option><option value="pending">Pending</option></select></span><button class="ref-del-btn" onclick="delRefRow(this)">✕</button></div></div>
+        <div class="ref-row"><div class="ref-num">4</div><div class="ref-info"><div class="ref-customer" contenteditable="true">Spice Jungle</div><div class="ref-detail" contenteditable="true">Klaviyo Email Marketing · Nishit</div></div><div class="ref-right"><span class="status-pill inprog">● <select class="status-select inprog" onchange="updateStatus(this)"><option value="won">Closed</option><option value="inprog" selected>In Progress</option><option value="dropped">Dropped</option><option value="lost">Lost</option><option value="pending">Pending</option></select></span><button class="ref-del-btn" onclick="delRefRow(this)">✕</button></div></div>
+        <div class="ref-row"><div class="ref-num">5</div><div class="ref-info"><div class="ref-customer" contenteditable="true">John Keells</div><div class="ref-detail" contenteditable="true">Adobe RTCDP / DAM · Steny</div></div><div class="ref-right"><span class="status-pill inprog">● <select class="status-select inprog" onchange="updateStatus(this)"><option value="won">Closed</option><option value="inprog" selected>In Progress</option><option value="dropped">Dropped</option><option value="lost">Lost</option><option value="pending">Pending</option></select></span><button class="ref-del-btn" onclick="delRefRow(this)">✕</button></div></div>
+        <div class="ref-row"><div class="ref-num">6</div><div class="ref-info"><div class="ref-customer" contenteditable="true">Kalyan Jewellers (Candere)</div><div class="ref-detail" contenteditable="true">MoEngage MA/Commerce · Naresh</div></div><div class="ref-right"><span class="status-pill inprog">● <select class="status-select inprog" onchange="updateStatus(this)"><option value="won">Closed</option><option value="inprog" selected>In Progress</option><option value="dropped">Dropped</option><option value="lost">Lost</option><option value="pending">Pending</option></select></span><button class="ref-del-btn" onclick="delRefRow(this)">✕</button></div></div>
+      </div>
+      <button class="add-row-btn" onclick="addRefRow()">＋ Add Referral</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Cloud OEM Kickbacks &amp; Commissions <span class="badge gold">$19,004 Total</span></div>
+      <div id="commList">
+        <div class="comm-row"><div class="comm-left"><div class="comm-icon" style="background:rgba(66,133,244,0.12);color:#4285f4;">☁️</div><div><div class="comm-name" contenteditable="true">GCP Credits</div><div class="comm-type" contenteditable="true">Google Cloud · Nishit &amp; Nayan</div></div></div><div class="comm-right"><div class="comm-amount" style="color:var(--accent);" contenteditable="true">$6,000</div><div class="comm-status received" contenteditable="true">✓ Received</div></div><button class="btn-comm-del" onclick="delCommRow(this)">✕</button></div>
+        <div class="comm-row"><div class="comm-left"><div class="comm-icon" style="background:rgba(255,153,0,0.12);color:#ff9900;">☁️</div><div><div class="comm-name" contenteditable="true">AWS Cash – GAG Referral</div><div class="comm-type" contenteditable="true">Amazon Web Services · Nishit &amp; Nayan</div></div></div><div class="comm-right"><div class="comm-amount" style="color:var(--gold);" contenteditable="true">$6,000</div><div class="comm-status pending-c" contenteditable="true">⏳ In Progress</div></div><button class="btn-comm-del" onclick="delCommRow(this)">✕</button></div>
+        <div class="comm-row"><div class="comm-left"><div class="comm-icon" style="background:rgba(255,153,0,0.12);color:#ff9900;">☁️</div><div><div class="comm-name" contenteditable="true">AWS POC – GAG</div><div class="comm-type" contenteditable="true">Amazon Web Services · Nishit &amp; Nayan</div></div></div><div class="comm-right"><div class="comm-amount" style="color:var(--muted);" contenteditable="true">$2,400</div><div class="comm-status" contenteditable="true">Not Claimed</div></div><button class="btn-comm-del" onclick="delCommRow(this)">✕</button></div>
+        <div class="comm-row"><div class="comm-left"><div class="comm-icon" style="background:rgba(255,153,0,0.12);color:#ff9900;">☁️</div><div><div class="comm-name" contenteditable="true">AWS POC Credits – Magedelight</div><div class="comm-type" contenteditable="true">Amazon Web Services · Nishit &amp; Nayan</div></div></div><div class="comm-right"><div class="comm-amount" style="color:var(--accent);" contenteditable="true">$4,604</div><div class="comm-status received" contenteditable="true">✓ Received</div></div><button class="btn-comm-del" onclick="delCommRow(this)">✕</button></div>
+      </div>
+      <button class="add-row-btn" onclick="addCommRow()">＋ Add Commission</button>
+    </div>
+  </div>
+
+  <!-- ECOSYSTEM -->
+  <div class="section-title">Partnership Ecosystem Overview</div>
+  <div class="row-wide2 mb18">
+    <div class="card">
+      <div class="card-title">Partner Focus Distribution <span class="badge purple">All Partners</span></div>
+      <canvas id="focusDonut" height="180"></canvas>
+      <div class="chart-legend">
+        <div class="legend-item"><div class="legend-left"><div class="legend-dot" style="background:var(--accent)"></div><span class="legend-label">In Focus</span></div><span class="legend-val" style="color:var(--accent)" contenteditable="true">6</span></div>
+        <div class="legend-item"><div class="legend-left"><div class="legend-dot" style="background:var(--accent2)"></div><span class="legend-label">No Focus / On Hold</span></div><span class="legend-val" style="color:var(--accent2)" contenteditable="true">3</span></div>
+        <div class="legend-item"><div class="legend-left"><div class="legend-dot" style="background:var(--gold)"></div><span class="legend-label">In Progress</span></div><span class="legend-val" style="color:var(--gold)" contenteditable="true">4</span></div>
+        <div class="legend-item"><div class="legend-left"><div class="legend-dot" style="background:var(--accent3)"></div><span class="legend-label">Strategic Tier</span></div><span class="legend-val" style="color:var(--accent3)" contenteditable="true">5</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Active Partnership Status <span class="badge">Confirmed Partners</span></div>
+      <div class="ps-grid">
+        <div class="ps-item"><div class="ps-logo" style="background:rgba(255,107,53,0.12);color:var(--accent2)">WE</div><div class="ps-info"><div class="ps-name" contenteditable="true">WebEngage</div><div class="ps-region" contenteditable="true">IN · ME · NA</div></div><div class="ps-focus active">In Focus</div></div>
+        <div class="ps-item"><div class="ps-logo" style="background:rgba(0,212,180,0.12);color:var(--accent)">MO</div><div class="ps-info"><div class="ps-name" contenteditable="true">MoEngage</div><div class="ps-region" contenteditable="true">IN · ME</div></div><div class="ps-focus active">In Focus</div></div>
+        <div class="ps-item"><div class="ps-logo" style="background:rgba(255,64,105,0.12);color:#ff4069">AD</div><div class="ps-info"><div class="ps-name" contenteditable="true">Adobe</div><div class="ps-region" contenteditable="true">Global · Gold</div></div><div class="ps-focus active">In Focus</div></div>
+        <div class="ps-item"><div class="ps-logo" style="background:rgba(124,92,252,0.12);color:var(--accent3)">GMP</div><div class="ps-info"><div class="ps-name" contenteditable="true">GMP / Google</div><div class="ps-region" contenteditable="true">India</div></div><div class="ps-focus active">In Focus</div></div>
+        <div class="ps-item"><div class="ps-logo" style="background:rgba(245,200,66,0.12);color:var(--gold)">KL</div><div class="ps-info"><div class="ps-name" contenteditable="true">Klaviyo</div><div class="ps-region" contenteditable="true">NA · APAC · Platinum</div></div><div class="ps-focus hold">On Hold</div></div>
+        <div class="ps-item"><div class="ps-logo" style="background:rgba(136,146,164,0.12);color:var(--muted)">SF</div><div class="ps-info"><div class="ps-name" contenteditable="true">Salesforce</div><div class="ps-region" contenteditable="true">India</div></div><div class="ps-focus hold">On Hold</div></div>
+        <div class="ps-item"><div class="ps-logo" style="background:rgba(0,212,180,0.08);color:var(--accent)">IN</div><div class="ps-info"><div class="ps-name" contenteditable="true">Insider One</div><div class="ps-region" contenteditable="true">ME</div></div><div class="ps-focus progress">In Progress</div></div>
+        <div class="ps-item"><div class="ps-logo" style="background:rgba(124,92,252,0.08);color:var(--accent3)">AM</div><div class="ps-info"><div class="ps-name" contenteditable="true">Amplitude</div><div class="ps-region" contenteditable="true">ME</div></div><div class="ps-focus progress">In Progress</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REVENUE ANALYSIS -->
+  <div class="section-title">Revenue Analysis</div>
+  <div class="row-3 mb18">
+    <div class="card"><div class="card-title">Revenue Breakdown</div><canvas id="revenueBreakdown" height="210"></canvas></div>
+    <div class="card"><div class="card-title">Pipeline by Engagement Model <span class="badge purple">All Leads</span></div><canvas id="modelChart" height="210"></canvas></div>
+    <div class="card">
+      <div class="card-title">Leads by Sales Rep</div>
+      <div style="padding-top:4px;">
+        <div class="prog-row"><div class="prog-label"><span>Sumesh</span><span style="font-family:'Syne',sans-serif;font-weight:600;" contenteditable="true">6 leads</span></div><div class="prog-bar"><div class="prog-fill" style="width:67%;background:var(--accent3)"></div></div></div>
+        <div class="prog-row"><div class="prog-label"><span>Nishit</span><span style="font-family:'Syne',sans-serif;font-weight:600;" contenteditable="true">4 leads</span></div><div class="prog-bar"><div class="prog-fill" style="width:44%;background:var(--accent)"></div></div></div>
+        <div class="prog-row"><div class="prog-label"><span>Jeff</span><span style="font-family:'Syne',sans-serif;font-weight:600;" contenteditable="true">1 lead</span></div><div class="prog-bar"><div class="prog-fill" style="width:11%;background:var(--accent2)"></div></div></div>
+        <div class="prog-row"><div class="prog-label"><span>Steny</span><span style="font-family:'Syne',sans-serif;font-weight:600;" contenteditable="true">1 lead</span></div><div class="prog-bar"><div class="prog-fill" style="width:11%;background:var(--gold)"></div></div></div>
+        <div class="prog-row" style="margin-bottom:0"><div class="prog-label"><span>Naresh</span><span style="font-family:'Syne',sans-serif;font-weight:600;" contenteditable="true">1 lead</span></div><div class="prog-bar"><div class="prog-fill" style="width:11%;background:#ff4069"></div></div></div>
+        <div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--border)">
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-bottom:12px">Win Rate</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div style="background:var(--card2);border-radius:10px;padding:12px;text-align:center">
+              <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--accent)" contenteditable="true">22%</div>
+              <div style="font-size:10px;color:var(--muted);margin-top:4px" contenteditable="true">2 of 9 Leads Won</div>
+            </div>
+            <div style="background:var(--card2);border-radius:10px;padding:12px;text-align:center">
+              <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--gold)" contenteditable="true">$46.5K</div>
+              <div style="font-size:10px;color:var(--muted);margin-top:4px" contenteditable="true">Avg Deal Size</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Partnerships Dashboard &nbsp;·&nbsp; Q1 FY 2025–26 &nbsp;·&nbsp; Krish Technolabs &nbsp;·&nbsp; Prepared by Nishit Kathlana</footer>
+</div><!-- end dashboard -->
+
+<script>
+// ─────────────────────────────────────────────
+// CONFIG — change PIN here before uploading
+// ─────────────────────────────────────────────
+const EDITOR_PIN = "1234";
+
+// ─────────────────────────────────────────────
+// LAST UPDATED — stored in the HTML itself
+// ─────────────────────────────────────────────
+const LAST_UPDATED_PLACEHOLDER = "{{LAST_UPDATED}}";
+let lastUpdatedValue = "Not yet saved";
+
+// On load, read the injected timestamp (we embed it as a meta tag)
+window.addEventListener('DOMContentLoaded', () => {
+  const meta = document.querySelector('meta[name="last-updated"]');
+  if (meta && meta.content && meta.content !== "{{LAST_UPDATED}}") {
+    lastUpdatedValue = meta.content;
+  }
+  document.getElementById('lastUpdatedDisplay').textContent = lastUpdatedValue;
+  document.getElementById('roLastUpdated').textContent = lastUpdatedValue;
+});
+
+// ─────────────────────────────────────────────
+// PIN MODAL
+// ─────────────────────────────────────────────
+function openPinModal() {
+  document.getElementById('pinInput').value = '';
+  document.getElementById('pinError').textContent = '';
+  document.getElementById('pinInput').classList.remove('error');
+  document.getElementById('pinModal').classList.add('show');
+  setTimeout(() => document.getElementById('pinInput').focus(), 200);
+}
+function closeModal() { document.getElementById('pinModal').classList.remove('show'); }
+document.getElementById('pinInput').addEventListener('keydown', e => { if (e.key === 'Enter') checkPin(); });
+
+function checkPin() {
+  const val = document.getElementById('pinInput').value;
+  if (val === EDITOR_PIN) {
+    closeModal();
+    enterEditMode();
+  } else {
+    document.getElementById('pinError').textContent = 'Incorrect PIN. Try again.';
+    document.getElementById('pinInput').classList.add('error');
+    setTimeout(() => document.getElementById('pinInput').classList.remove('error'), 400);
+    document.getElementById('pinInput').value = '';
+  }
+}
+
+// ─────────────────────────────────────────────
+// EDIT MODE
+// ─────────────────────────────────────────────
+function enterEditMode() {
+  document.body.classList.add('edit-mode');
+  document.getElementById('editBtnWrap').style.display = 'none';
+  document.getElementById('saveBtnWrap').style.display = 'flex';
+  showToast('✏️ Edit mode unlocked');
+}
+
+function exitEditMode() {
+  document.body.classList.remove('edit-mode');
+  document.getElementById('editBtnWrap').style.display = 'block';
+  document.getElementById('saveBtnWrap').style.display = 'none';
+  showToast('Exited edit mode — unsaved changes discarded');
+}
+
+// ─────────────────────────────────────────────
+// SAVE & COMMIT — updates timestamp + downloads
+// ─────────────────────────────────────────────
+function saveAndCommit() {
+  // 1. Stamp the current time
+  const now = new Date();
+  const stamp = now.toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' })
+    + ' · ' + now.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
+
+  // 2. Update displays
+  lastUpdatedValue = stamp;
+  document.getElementById('lastUpdatedDisplay').textContent = stamp;
+  document.getElementById('roLastUpdated').textContent = stamp;
+
+  // 3. Clone the whole HTML, inject/update the meta tag, strip edit-mode class
+  let html = document.documentElement.outerHTML;
+
+  // Remove edit-mode class from body tag in the saved HTML
+  html = html.replace(/(<body[^>]*)\bclass="[^"]*edit-mode[^"]*"/, '$1');
+
+  // Inject or update meta last-updated tag
+  const metaTag = `<meta name="last-updated" content="${stamp}">`;
+  if (html.includes('meta[name="last-updated"]') || html.includes('name="last-updated"')) {
+    html = html.replace(/<meta name="last-updated"[^>]*>/, metaTag);
+  } else {
+    html = html.replace('</head>', `  ${metaTag}\n</head>`);
+  }
+
+  // 4. Download as index.html
+  const blob = new Blob(['<!DOCTYPE html>\n' + html], { type: 'text/html' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'index.html';
+  a.click();
+
+  exitEditMode();
+  showToast('✓ index.html downloaded — commit it to GitHub to go live');
+}
+
+// ─────────────────────────────────────────────
+// STATUS SELECT
+// ─────────────────────────────────────────────
+function updateStatus(sel) {
+  const v = sel.value;
+  sel.className = 'status-select ' + v;
+  sel.closest('.status-pill').className = 'status-pill ' + v;
+}
+
+// ─────────────────────────────────────────────
+// ADD / DELETE ROWS
+// ─────────────────────────────────────────────
+function delRow(btn) { btn.closest('tr').remove(); }
+
+function addPipelineRow() {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><span class="partner-tag" contenteditable="true">New Partner</span></td>
+    <td style="max-width:280px;font-size:12px;" contenteditable="true">Lead description</td>
+    <td style="font-size:11px;color:var(--muted);" contenteditable="true">Co-sell</td>
+    <td style="font-size:12px;" contenteditable="true">Rep</td>
+    <td><span class="val-chip" contenteditable="true">$0</span></td>
+    <td><span class="status-pill inprog">● <select class="status-select inprog" onchange="updateStatus(this)"><option value="won">Won</option><option value="inprog" selected>In Progress</option><option value="dropped">Dropped</option><option value="lost">Lost</option><option value="pending">Not Initiated</option></select></span></td>
+    <td style="color:var(--muted);font-size:11px;" contenteditable="true">—</td>
+    <td><div class="row-actions" style="opacity:1"><button class="btn-del" onclick="delRow(this)">✕</button></div></td>`;
+  document.getElementById('pipelineTbody').appendChild(tr);
+  tr.querySelector('[contenteditable]').focus();
+}
+
+function delRefRow(btn) {
+  btn.closest('.ref-row').remove();
+  document.querySelectorAll('#refList .ref-row').forEach((r, i) => {
+    const n = r.querySelector('.ref-num'); if (n) n.textContent = i + 1;
+  });
+}
+
+function addRefRow() {
+  const list = document.getElementById('refList');
+  const n = list.querySelectorAll('.ref-row').length + 1;
+  const div = document.createElement('div');
+  div.className = 'ref-row';
+  div.innerHTML = `<div class="ref-num">${n}</div><div class="ref-info"><div class="ref-customer" contenteditable="true">New Customer</div><div class="ref-detail" contenteditable="true">Partner · Rep</div></div><div class="ref-right"><span class="status-pill inprog">● <select class="status-select inprog" onchange="updateStatus(this)"><option value="won">Closed</option><option value="inprog" selected>In Progress</option><option value="dropped">Dropped</option><option value="lost">Lost</option><option value="pending">Pending</option></select></span><button class="ref-del-btn" style="opacity:1" onclick="delRefRow(this)">✕</button></div>`;
+  list.appendChild(div);
+  div.querySelector('[contenteditable]').focus();
+}
+
+function delCommRow(btn) { btn.closest('.comm-row').remove(); }
+
+function addCommRow() {
+  const div = document.createElement('div');
+  div.className = 'comm-row';
+  div.innerHTML = `<div class="comm-left"><div class="comm-icon" style="background:rgba(0,212,180,0.1);color:var(--accent)">☁️</div><div><div class="comm-name" contenteditable="true">New Commission</div><div class="comm-type" contenteditable="true">Provider · Rep</div></div></div><div class="comm-right"><div class="comm-amount" style="color:var(--accent)" contenteditable="true">$0</div><div class="comm-status" contenteditable="true">Pending</div></div><button class="btn-comm-del" style="opacity:1" onclick="delCommRow(this)">✕</button>`;
+  document.getElementById('commList').appendChild(div);
+  div.querySelector('[contenteditable]').focus();
+}
+
+// ─────────────────────────────────────────────
+// TOAST
+// ─────────────────────────────────────────────
+let _tt;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(_tt); _tt = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+// ─────────────────────────────────────────────
+// CHARTS
+// ─────────────────────────────────────────────
+Chart.defaults.color = '#8892a4';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+const C = { a:'#00d4b4', a2:'#ff6b35', a3:'#7c5cfc', g:'#f5c842', l:'#ff4069', m:'#8892a4' };
+
+new Chart(document.getElementById('pipelineChart'), {
+  type:'bar',
+  data:{ labels:['Won','In Progress','Dropped','Lost','Not Initiated'], datasets:[{ data:[2,2,3,1,1], backgroundColor:[C.a,C.a3,C.a2,C.l,C.g], borderRadius:8, borderSkipped:false }] },
+  options:{ responsive:true, plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>` ${c.raw} deal(s)`}} }, scales:{ x:{grid:{color:'rgba(255,255,255,0.04)'}}, y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{stepSize:1},beginAtZero:true} } }
+});
+new Chart(document.getElementById('revenueByPartnerChart'), {
+  type:'bar',
+  data:{ labels:['Adobe','NTT Global','Bombay DC','Shopify+'], datasets:[{ data:[68000,42000,67406,0], backgroundColor:[C.l+'cc',C.a+'cc',C.a2+'cc',C.m+'44'], borderRadius:8, borderSkipped:false }] },
+  options:{ responsive:true, plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>` $${c.raw.toLocaleString()}`}} }, scales:{ x:{grid:{color:'rgba(255,255,255,0.04)'}}, y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{callback:v=>'$'+(v/1000)+'K'},beginAtZero:true} } }
+});
+new Chart(document.getElementById('focusDonut'), {
+  type:'doughnut',
+  data:{ labels:['In Focus','No Focus/Hold','In Progress','Strategic'], datasets:[{ data:[6,3,4,5], backgroundColor:[C.a,C.a2,C.g,C.a3], borderColor:'#141b2d', borderWidth:3, hoverOffset:6 }] },
+  options:{ cutout:'68%', plugins:{ legend:{display:false} } }
+});
+new Chart(document.getElementById('revenueBreakdown'), {
+  type:'doughnut',
+  data:{ labels:['HP India (Won)','AstraZeneca (Won)','Cloud Commissions','Pipeline (Open)'], datasets:[{ data:[68000,25000,10604,17000], backgroundColor:[C.l,C.a,C.g,C.a3], borderColor:'#141b2d', borderWidth:3, hoverOffset:6 }] },
+  options:{ cutout:'62%', plugins:{ legend:{display:true, position:'bottom', labels:{boxWidth:10,padding:10,font:{size:10}}} } }
+});
+new Chart(document.getElementById('modelChart'), {
+  type:'doughnut',
+  data:{ labels:['Whitelabel','Co-sell'], datasets:[{ data:[6,3], backgroundColor:[C.a,C.a3], borderColor:'#141b2d', borderWidth:3, hoverOffset:6 }] },
+  options:{ cutout:'62%', plugins:{ legend:{display:true, position:'bottom', labels:{boxWidth:10,padding:14,font:{size:11}}} } }
+});
+</script>
+</body>
+</html>
